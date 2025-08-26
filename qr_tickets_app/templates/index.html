@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Tickets QR</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 24px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .stats { display:flex; gap:16px; flex-wrap:wrap; }
+    .card { padding:12px 16px; border:1px solid #ddd; border-radius:12px; }
+    form { display:flex; gap:8px; flex-wrap:wrap; margin: 16px 0; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { padding:8px; border-bottom:1px solid #eee; text-align:left; }
+    .pill { padding:2px 8px; border-radius:999px; font-size:12px; display:inline-block; }
+    .vip { background:#fff3cd; }
+    .gen { background:#e7f1ff; }
+    .used { color:#b00020; font-weight:600; }
+    .ok { color:#0a7f2e; font-weight:600; }
+    .actions a { margin-right:8px; }
+    .top-actions { margin: 8px 0 16px 0; display:flex; gap:8px; flex-wrap:wrap; }
+    button, select, input[type="text"] { padding:8px 10px; border-radius:8px; border:1px solid #ccc; }
+    button { cursor:pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎟️ Sistema de Tickets QR</h1>
+    <div class="stats">
+      <div class="card">Total: <strong>{{ total }}</strong></div>
+      <div class="card">Validados: <strong>{{ usados }}</strong></div>
+      <div class="card">VIP: <strong>{{ total_vip }}</strong></div>
+      <div class="card">General: <strong>{{ total_gen }}</strong></div>
+    </div>
+  </header>
+
+  <section class="top-actions">
+    <a href="/scan"><button>📷 Abrir escáner (cámara)</button></a>
+    <a href="/api/tickets" target="_blank"><button>🔎 Ver API JSON</button></a>
+  </section>
+
+  <h2>Crear nuevo ticket</h2>
+  <form action="/crear" method="post">
+    <input type="text" name="nombre" placeholder="Nombre del asistente" required>
+    <select name="tipo">
+      <option value="General">General</option>
+      <option value="VIP">VIP</option>
+    </select>
+    <button type="submit">➕ Crear</button>
+  </form>
+
+  <h2>Listado</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Tipo</th>
+        <th>Estado</th>
+        <th>QR</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in tickets %}
+      <tr>
+        <td>{{ t.id }}</td>
+        <td>{{ t.nombre }}</td>
+        <td>
+          {% if t.tipo == 'VIP' %}
+            <span class="pill vip">VIP</span>
+          {% else %}
+            <span class="pill gen">General</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if t.usado %}
+            <span class="used">Usado</span>
+          {% else %}
+            <span class="ok">Disponible</span>
+          {% endif %}
+        </td>
+        <td><a href="/qr/{{t.id}}" target="_blank">🧾 Ver QR</a></td>
+        <td class="actions">
+          <a href="/validar?code={{t.code}}" target="_blank">✅ Validar</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>

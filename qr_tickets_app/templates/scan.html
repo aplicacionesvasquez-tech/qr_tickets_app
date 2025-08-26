@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Escáner de Tickets</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 24px; }
+    #reader { width: 100%; max-width: 480px; }
+    .status { margin-top: 16px; padding:12px; border-radius:12px; }
+    .ok { background: #e8f5e9; }
+    .warn { background:#fff8e1; }
+    .err { background:#ffebee; }
+    .meta { margin-top: 8px; font-size: 14px; }
+    button { padding:8px 10px; border-radius:8px; border:1px solid #ccc; cursor:pointer; }
+  </style>
+  <!-- Librería del escáner -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+  <h1>📷 Escáner de Tickets</h1>
+  <p>Apunta al QR. Se hará el check-in automáticamente si es válido.</p>
+  <div id="reader"></div>
+  <div id="result" class="status"></div>
+
+  <script>
+    const resultBox = document.getElementById('result');
+
+    function showStatus(kind, msg, extra = ''){
+      resultBox.className = 'status ' + (kind || '');
+      resultBox.innerHTML = `<strong>${msg}</strong>${extra ? '<div class="meta">'+extra+'</div>' : ''}`;
+    }
+
+    function extractCodeFromText(text){
+      try {
+        // Si el QR contiene la URL completa, extraemos el parámetro ?code=
+        const url = new URL(text);
+        const c = url.searchParams.get('code');
+        if (c) return c;
+      } catch(e) {
+        // No era URL, asumimos que es el code directo
+      }
+      // Si no es URL, intentamos ver si viene "id|tipo" (formato antiguo) -> no usado aquí
+      return text;
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+      const code = extractCodeFromText(decodedText);
+      if (!code) {
+        showStatus('err', 'QR sin código reconocido');
+        return;
+      }
+      showStatus('', 'Verificando...');
+
+      fetch('/api/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, mark: true })
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.ok) {
+          const t = data.ticket;
+          const tipo = t.tipo;
+          const extra = `Nombre: ${t.nombre} • Tipo: ${tipo} • ID: ${t.id}`;
+          showStatus('ok', '✅ Ticket VÁLIDO. Acceso permitido.', extra);
+        } else if (data.status === 'USED') {
+          showStatus('warn', '⚠️ Ticket YA USADO.', data.message || '');
+        } else {
+          showStatus('err', '❌ Ticket INVÁLIDO.', data.message || '');
+        }
+      })
+      .catch(err => {
+        showStatus('err', 'Error de red al validar.');
+      });
+    }
+
+    function onScanFailure(error) {
+      // No hace falta mostrar cada fallo de frame
+    }
+
+    const html5QrcodeScanner = new Html5QrcodeScanner(
+      "reader", { fps: 10, qrbox: 250 }, false);
+    html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+  </script>
+</body>
+</html>

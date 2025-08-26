@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Validación de Ticket</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 24px; text-align:center; }
+    .panel { display:inline-block; padding:24px; border:1px solid #ddd; border-radius:16px; }
+    .ok { color:#0a7f2e; }
+    .used { color:#b00020; }
+    .invalid { color:#9c0000; }
+    .pill { padding:2px 8px; border-radius:999px; font-size:12px; display:inline-block; }
+    .vip { background:#fff3cd; }
+    .gen { background:#e7f1ff; }
+  </style>
+</head>
+<body>
+  {% if status == 'OK' %}
+    <div class="panel ok">
+      <h1>✅ Ticket VÁLIDO</h1>
+      <p>{{ mensaje }}</p>
+      <p><strong>{{ data.nombre }}</strong></p>
+      {% if data.tipo == 'VIP' %}<span class="pill vip">VIP</span>{% else %}<span class="pill gen">General</span>{% endif %}
+    </div>
+  {% elif status == 'USED' %}
+    <div class="panel used">
+      <h1>⚠️ Ticket YA USADO</h1>
+      <p>{{ mensaje }}</p>
+    </div>
+  {% else %}
+    <div class="panel invalid">
+      <h1>❌ Ticket INVÁLIDO</h1>
+      <p>{{ mensaje }}</p>
+    </div>
+  {% endif %}
+</body>
+</html>
